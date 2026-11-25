@@ -1,9 +1,12 @@
-import 'dart:typed_data';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../models/quotation_model.dart';
 import '../models/invoice_model.dart';
@@ -660,12 +663,17 @@ class PdfService {
     );
   }
 
+  static Future<String?> downloadQuotation(QuotationModel quotation) async {
+    final bytes = await generateQuotationPdf(quotation);
+    final filename = 'quotation-${quotation.estimateId}.pdf';
+    return await savePdfLocally(bytes, filename);
+  }
+
   static Future<void> shareQuotation(QuotationModel quotation) async {
     final bytes = await generateQuotationPdf(quotation);
-    await Printing.sharePdf(
-      bytes: bytes,
-      filename: 'quotation-${quotation.estimateId}.pdf',
-    );
+    final filename = 'quotation-${quotation.estimateId}.pdf';
+    final subject = 'Estimation #${quotation.estimateId}';
+    await sharePdfFile(bytes, filename, subject: subject);
   }
 
   static Future<void> printOrShareInvoice(InvoiceModel invoice) async {
@@ -684,12 +692,109 @@ class PdfService {
     );
   }
 
+  static Future<String?> downloadInvoice(InvoiceModel invoice) async {
+    final bytes = await generateInvoicePdf(invoice);
+    final filename = 'invoice-${invoice.invoiceId.replaceAll('/', '-')}.pdf';
+    return await savePdfLocally(bytes, filename);
+  }
+
   static Future<void> shareInvoice(InvoiceModel invoice) async {
     final bytes = await generateInvoicePdf(invoice);
-    await Printing.sharePdf(
-      bytes: bytes,
-      filename: 'invoice-${invoice.invoiceId.replaceAll('/', '-')}.pdf',
-    );
+    final filename = 'invoice-${invoice.invoiceId.replaceAll('/', '-')}.pdf';
+    final subject = 'Tax Invoice #${invoice.invoiceId}';
+    await sharePdfFile(bytes, filename, subject: subject);
+  }
+
+  static Future<String?> savePdfLocally(
+    Uint8List bytes,
+    String filename,
+  ) async {
+    if (kIsWeb) {
+      // On Web: Trigger browser file download directly
+      await Printing.sharePdf(bytes: bytes, filename: filename);
+      return filename;
+    } else {
+      // On Native (Android / iOS / Desktop): Save to device storage without opening share sheet
+      try {
+        Directory? targetDir;
+        if (Platform.isAndroid) {
+          final downloadDir = Directory('/storage/emulated/0/Download');
+          if (await downloadDir.exists()) {
+            targetDir = downloadDir;
+          } else {
+            targetDir = await getExternalStorageDirectory() ??
+                await getApplicationDocumentsDirectory();
+          }
+        } else if (Platform.isIOS) {
+          targetDir = await getApplicationDocumentsDirectory();
+        } else {
+          targetDir = await getDownloadsDirectory() ??
+              await getApplicationDocumentsDirectory();
+        }
+
+        final file = File('${targetDir.path}/$filename');
+        await file.writeAsBytes(bytes, flush: true);
+        return file.path;
+      } catch (e) {
+        try {
+          final fallbackDir = await getApplicationDocumentsDirectory();
+          final file = File('${fallbackDir.path}/$filename');
+          await file.writeAsBytes(bytes, flush: true);
+          return file.path;
+        } catch (_) {
+          final tempDir = Directory.systemTemp;
+          final file = File('${tempDir.path}/$filename');
+          await file.writeAsBytes(bytes, flush: true);
+          return file.path;
+        }
+      }
+    }
+  }
+
+  static Future<void> sharePdfFile(
+    Uint8List bytes,
+    String filename, {
+    String? subject,
+  }) async {
+    try {
+      if (kIsWeb) {
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [
+              XFile.fromData(
+                bytes,
+                mimeType: 'application/pdf',
+                name: filename,
+              ),
+            ],
+            subject: subject,
+          ),
+        );
+      } else {
+        Directory tempDir;
+        try {
+          tempDir = await getTemporaryDirectory();
+        } catch (_) {
+          tempDir = Directory.systemTemp;
+        }
+        final tempFile = File('${tempDir.path}/$filename');
+        await tempFile.writeAsBytes(bytes, flush: true);
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [
+              XFile(
+                tempFile.path,
+                mimeType: 'application/pdf',
+                name: filename,
+              ),
+            ],
+            subject: subject,
+          ),
+        );
+      }
+    } catch (_) {
+      // Fallback in case sharing fails or unsupported
+    }
   }
 
   static pw.Widget _th(String text) {

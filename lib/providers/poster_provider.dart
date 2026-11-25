@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/network/api_error_handler.dart';
 import '../models/poster_model.dart';
 import '../services/api_service.dart';
 import '../services/storage_service.dart';
@@ -12,6 +13,7 @@ class PosterState {
   final String selectedCategory;
   final String? selectedCompanyId;
   final bool favoritesOnly;
+  final String? errorMessage;
 
   PosterState({
     this.isLoading = false,
@@ -21,6 +23,7 @@ class PosterState {
     this.selectedCategory = 'All',
     this.selectedCompanyId,
     this.favoritesOnly = false,
+    this.errorMessage,
   });
 
   List<PosterModel> get filteredPosters {
@@ -63,6 +66,8 @@ class PosterState {
     String? selectedCategory,
     String? selectedCompanyId,
     bool? favoritesOnly,
+    String? errorMessage,
+    bool clearErrorMessage = false,
   }) {
     return PosterState(
       isLoading: isLoading ?? this.isLoading,
@@ -72,6 +77,7 @@ class PosterState {
       selectedCategory: selectedCategory ?? this.selectedCategory,
       selectedCompanyId: selectedCompanyId ?? this.selectedCompanyId,
       favoritesOnly: favoritesOnly ?? this.favoritesOnly,
+      errorMessage: clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
     );
   }
 }
@@ -115,9 +121,12 @@ class PosterNotifier extends Notifier<PosterState> {
 
   Future<PosterModel?> savePoster(PosterModel poster) async {
     final userId = StorageService().getUserId();
-    if (userId == null) return null;
+    if (userId == null) {
+      state = state.copyWith(errorMessage: 'User not authenticated.');
+      return null;
+    }
 
-    state = state.copyWith(isSaving: true);
+    state = state.copyWith(isSaving: true, clearErrorMessage: true);
     try {
       PosterModel result;
       if (poster.id.isNotEmpty && !poster.id.startsWith('temp_')) {
@@ -141,8 +150,9 @@ class PosterNotifier extends Notifier<PosterState> {
         );
       }
       return result;
-    } catch (_) {
-      state = state.copyWith(isSaving: false);
+    } catch (e) {
+      final msg = extractApiErrorMessage(e, fallback: 'Failed to save poster.');
+      state = state.copyWith(isSaving: false, errorMessage: msg);
       return null;
     }
   }

@@ -57,10 +57,11 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       try {
+        final fullUrl = Uri.base.toString();
         final uri = GoRouterState.of(context).uri;
-        if (uri.queryParameters['theme'] == 'dark') {
+        if (uri.queryParameters['theme'] == 'dark' || fullUrl.contains('theme=dark')) {
           ref.read(themeProvider.notifier).setTheme(ThemeMode.dark);
-        } else if (uri.queryParameters['theme'] == 'light') {
+        } else if (uri.queryParameters['theme'] == 'light' || fullUrl.contains('theme=light')) {
           ref.read(themeProvider.notifier).setTheme(ThemeMode.light);
         }
         if (uri.queryParameters['category'] != null) {
@@ -1103,6 +1104,64 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
 
   Widget _buildEmptyState(bool isDark) {
     final state = ref.watch(marketplaceProvider);
+
+    if (state.hasConnectionError) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.red.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  LucideIcons.wifiOff,
+                  size: 40,
+                  color: Colors.redAccent,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Unable to Connect to Server',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                state.errorMessage ??
+                    'Could not reach the Marketplace service. Please check your network connection or verify the server is running.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton.icon(
+                onPressed: () {
+                  ref.read(marketplaceProvider.notifier).loadFeed();
+                },
+                icon: const Icon(LucideIcons.refreshCw, size: 16),
+                label: const Text('Retry Connection'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     final isCityFiltered =
         state.selectedCity != 'All' && state.selectedCity.isNotEmpty;
 

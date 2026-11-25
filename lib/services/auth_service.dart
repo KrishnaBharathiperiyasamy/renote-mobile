@@ -14,13 +14,20 @@ class AuthService {
 
   final Dio _dio = ApiClient().dio;
   final StorageService _storage = StorageService();
+  Dio? _testingDio;
+
+  Dio get _client => _testingDio ?? _dio;
+
+  void setDioForTesting(Dio? dio) {
+    _testingDio = dio;
+  }
 
   Future<UserModel> login({
     required String emailOrPhone,
     required String password,
   }) async {
     try {
-      final response = await _dio.post(
+      final response = await _client.post(
         ApiConstants.login,
         data: {
           'emailOrPhone': emailOrPhone.trim(),
@@ -72,6 +79,10 @@ class AuthService {
       } else if (resData is String && resData.isNotEmpty) {
         msg = resData;
       }
+      if (e.type == DioExceptionType.connectionError ||
+          e.type == DioExceptionType.connectionTimeout) {
+        msg = 'Unable to reach backend server at ${EnvConfig.authBaseUrl}. Please check your connection or IP in Settings.';
+      }
       msg ??= e.message ?? 'Network error. Please try again.';
       throw Exception(msg);
     }
@@ -99,7 +110,7 @@ class AuthService {
         payload['phone'] = phone.trim();
       }
 
-      final response = await _dio.post(
+      final response = await _client.post(
         ApiConstants.register,
         data: payload,
       );
@@ -143,6 +154,10 @@ class AuthService {
                 : null);
       } else if (resData is String && resData.isNotEmpty) {
         msg = resData;
+      }
+      if (e.type == DioExceptionType.connectionError ||
+          e.type == DioExceptionType.connectionTimeout) {
+        msg = 'Unable to reach backend server at ${EnvConfig.authBaseUrl}. Please check your connection or IP in Settings.';
       }
       msg ??= e.message ?? 'Registration error. Please check details.';
       throw Exception(msg);
@@ -214,9 +229,28 @@ class AuthService {
     await _storage.clearAll();
   }
 
-  Future<UserModel?> getProfile() async {
+  Future<UserModel?> getProfile({String? overrideToken}) async {
     try {
-      final response = await _dio.get(ApiConstants.getMe);
+      final Dio client;
+      if (_testingDio != null) {
+        client = _testingDio!;
+      } else if (overrideToken != null && overrideToken.isNotEmpty) {
+        client = Dio(
+          BaseOptions(
+            connectTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 10),
+            headers: {
+              'app-code': EnvConfig.appCode,
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $overrideToken',
+            },
+          ),
+        );
+      } else {
+        client = _dio;
+      }
+
+      final response = await client.get(ApiConstants.getMe);
       if (response.data != null &&
           response.data['success'] == true &&
           response.data['data'] != null) {
@@ -227,6 +261,119 @@ class AuthService {
       return null;
     } catch (_) {
       return null;
+    }
+  }
+
+  /// Verifies and registers/links Google OAuth user with the backend:
+  /// POST `https://renote.co.in/api/users/create-user`
+  /// Authorization: `Bearer <OAuth token>`
+  /// Body: `{ authId, firstName, lastName, email, phoneNumber }`
+  Future<Map<String, dynamic>> createUserWithOAuth({
+    required String token,
+    required String authId,
+    String? firstName,
+    String? lastName,
+    String? email,
+    String? phoneNumber,
+  }) async {
+    try {
+      final Dio client;
+      if (_testingDio != null) {
+        client = _testingDio!;
+      } else {
+        client = Dio(
+          BaseOptions(
+            connectTimeout: const Duration(seconds: 15),
+            receiveTimeout: const Duration(seconds: 15),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+              'app-code': EnvConfig.appCode,
+            },
+          ),
+        );
+      }
+
+      final payload = <String, dynamic>{
+        'authId': authId,
+        'firstName': (firstName != null && firstName.isNotEmpty) ? firstName : '',
+        'lastName': (lastName != null && lastName.isNotEmpty) ? lastName : '',
+        'email': (email != null && email.isNotEmpty) ? email : '',
+        'phoneNumber': (phoneNumber != null && phoneNumber.isNotEmpty) ? phoneNumber : '',
+      };
+
+      final response = await client.post(
+        ApiConstants.createUserOAuth,
+        data: payload,
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+            'app-code': EnvConfig.appCode,
+          },
+        ),
+      );
+
+      final dynamic rawData = response.data;
+      Map<String, dynamic> resData = {};
+      if (rawData is Map<String, dynamic>) {
+        resData = rawData;
+      } else if (rawData is Map) {
+        resData = Map<String, dynamic>.from(rawData);
+      }
+
+      // Extract user_id from response root or nested containers
+      String? userId;
+      if (resData['user_id'] != null) {
+        userId = resData['user_id'].toString();
+      } else if (resData['userId'] != null) {
+        userId = resData['userId'].toString();
+      } else if (resData['id'] != null) {
+        userId = resData['id'].toString();
+      } else if (resData['_id'] != null) {
+        userId = resData['_id'].toString();
+      } else if (resData['data'] is Map) {
+        final nested = resData['data'] as Map;
+        userId = nested['user_id']?.toString() ??
+            nested['userId']?.toString() ??
+            nested['id']?.toString() ??
+            nested['_id']?.toString();
+      } else if (resData['user'] is Map) {
+        final nested = resData['user'] as Map;
+        userId = nested['user_id']?.toString() ??
+            nested['userId']?.toString() ??
+            nested['id']?.toString() ??
+            nested['_id']?.toString();
+      }
+
+      if (userId == null || userId.isEmpty) {
+        final msg = resData['message']?.toString() ??
+            'User creation response did not contain a valid user ID.';
+        throw Exception(msg);
+      }
+
+      return {
+        'userId': userId,
+        'data': resData,
+      };
+    } on DioException catch (e) {
+      final resData = e.response?.data;
+      String? msg;
+      if (resData is Map) {
+        msg = resData['message']?.toString() ??
+            resData['error']?.toString() ??
+            (resData['errors'] is List
+                ? (resData['errors'] as List).join(', ')
+                : null);
+      } else if (resData is String && resData.isNotEmpty) {
+        msg = resData;
+      }
+      if (e.response?.statusCode == 401 || e.response?.statusCode == 403) {
+        msg ??= 'Authentication failed: Unauthorized OAuth token.';
+      }
+      msg ??= e.message ?? 'Network error during Google OAuth verification.';
+      throw Exception(msg);
     }
   }
 }

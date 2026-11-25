@@ -543,7 +543,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       value: '$totalCustomers',
                       subtitle: 'Client Directory',
                       accentColor: AppColors.success,
-                      onTap: () => Scaffold.of(context).openDrawer(),
+                      onTap: () => context.go('/customers'),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -601,7 +601,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           value: '$totalCustomers',
                           subtitle: 'Clients',
                           accentColor: AppColors.success,
-                          onTap: () => Scaffold.of(context).openDrawer(),
+                          onTap: () => context.go('/customers'),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -1517,7 +1517,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           title: 'Customer Added: ${c.name}',
           subtitle: c.city != null && c.city!.isNotEmpty ? c.city! : c.phone,
           timestamp: dt,
-          onTap: () => Scaffold.of(context).openDrawer(),
+          onTap: () => context.go('/customers'),
         ),
       );
     }

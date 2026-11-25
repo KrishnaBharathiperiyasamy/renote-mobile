@@ -346,6 +346,7 @@ class _CreateQuotationScreenState extends ConsumerState<CreateQuotationScreen> {
   }
 
   Future<void> _saveQuotation() async {
+    if (_isSaving) return;
     if (!_formKey.currentState!.validate()) return;
 
     if (_customerNameController.text.trim().isEmpty) {
@@ -402,11 +403,11 @@ class _CreateQuotationScreenState extends ConsumerState<CreateQuotationScreen> {
         );
         context.pop();
       } else {
+        final err = ref.read(quotationProvider).errorMessage ??
+            'Failed to save quotation. Please verify your connection or login status.';
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Failed to save quotation. Please verify your connection or login status.',
-            ),
+          SnackBar(
+            content: Text(err),
             backgroundColor: AppColors.error,
           ),
         );
@@ -496,42 +497,48 @@ class _CreateQuotationScreenState extends ConsumerState<CreateQuotationScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          const BrandFlameLogo(size: 24),
-                          const SizedBox(width: 8),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Estimate ID',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: textMuted,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              _isLoadingId
-                                  ? const SizedBox(
-                                      width: 70,
-                                      height: 14,
-                                      child: LinearProgressIndicator(
-                                        color: AppColors.primary,
-                                      ),
-                                    )
-                                  : Text(
-                                      '#$_estimateId',
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.primary,
-                                      ),
+                      Expanded(
+                        child: Row(
+                          children: [
+                            const BrandFlameLogo(size: 24),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Estimate ID',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: textMuted,
+                                      fontWeight: FontWeight.bold,
                                     ),
-                            ],
-                          ),
-                        ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  _isLoadingId
+                                      ? const SizedBox(
+                                          width: 70,
+                                          height: 14,
+                                          child: LinearProgressIndicator(
+                                            color: AppColors.primary,
+                                          ),
+                                        )
+                                      : Text(
+                                          '#$_estimateId',
+                                          style: const TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.primary,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [

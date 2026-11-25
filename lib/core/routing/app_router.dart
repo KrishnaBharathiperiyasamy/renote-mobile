@@ -1,6 +1,9 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/constants/app_colors.dart';
+import '../../services/app_links_service.dart';
 import '../../features/authentication/screens/login_screen.dart';
 import '../../features/dashboard/screens/dashboard_screen.dart';
 import '../../features/quotations/screens/quotations_screen.dart';
@@ -33,6 +36,95 @@ class AppRouter {
       GoRoute(
         path: '/register',
         builder: (context, state) => const LoginScreen(initialIsLoginMode: false),
+      ),
+      GoRoute(
+        path: '/pages/Oauth',
+        builder: (context, state) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            AppLinksService().handleIncomingUri(state.uri);
+          });
+          return Scaffold(
+            backgroundColor: const Color(0xFF16181E),
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              title: const Text(
+                'OAuth Diagnostic Mode',
+                style: TextStyle(color: Colors.white, fontSize: 16),
+              ),
+              leading: IconButton(
+                icon: const Icon(LucideIcons.arrowLeft, color: Colors.white),
+                onPressed: () => context.go('/login'),
+              ),
+            ),
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      LucideIcons.checkCircle2,
+                      color: Color(0xFF10B981),
+                      size: 48,
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Google OAuth Callback Received',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ValueListenableBuilder<String?>(
+                      valueListenable: AppLinksService.lastDiagnosticMessage,
+                      builder: (context, message, _) {
+                        return Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF20232B),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.white10),
+                          ),
+                          child: Text(
+                            message ?? 'Extracting callback parameters...',
+                            style: const TextStyle(
+                              color: AppColors.darkTextSecondary,
+                              fontSize: 12,
+                              fontFamily: 'monospace',
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 24),
+                    OutlinedButton.icon(
+                      onPressed: () => context.go('/login'),
+                      icon: const Icon(LucideIcons.logIn, size: 16),
+                      label: const Text('Return to Login'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Colors.white24),
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/pages/oauth',
+        redirect: (context, state) =>
+            state.uri.toString().replaceFirst('/pages/oauth', '/pages/Oauth'),
       ),
       GoRoute(
         path: '/marketplace/details',

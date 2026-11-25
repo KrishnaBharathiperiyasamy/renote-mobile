@@ -316,32 +316,38 @@ class _QuotationsScreenState extends ConsumerState<QuotationsScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        const BrandFlameLogo(size: 28),
-                        const SizedBox(width: 12),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Estimate #${quotation.estimateId}',
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          const BrandFlameLogo(size: 28),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Estimate #${quotation.estimateId}',
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text(
+                                  quotation.vendorCompanyName ??
+                                      'KrishTech Computers',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.darkTextSecondary,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
                             ),
-                            Text(
-                              quotation.vendorCompanyName ??
-                                  'KrishTech Computers',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.darkTextSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
                     IconButton(
                       icon: const Icon(
@@ -637,9 +643,19 @@ class _QuotationsScreenState extends ConsumerState<QuotationsScreen> {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () {
+                        onPressed: () async {
+                          final messenger = ScaffoldMessenger.of(context);
                           Navigator.pop(context);
-                          PdfService.printQuotation(quotation);
+                          final path =
+                              await PdfService.downloadQuotation(quotation);
+                          if (path != null) {
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text('Estimation saved to $path'),
+                                backgroundColor: const Color(0xFF10B981),
+                              ),
+                            );
+                          }
                         },
                         icon: const Icon(
                           LucideIcons.printer,
@@ -647,7 +663,7 @@ class _QuotationsScreenState extends ConsumerState<QuotationsScreen> {
                           color: AppColors.primary,
                         ),
                         label: const Text(
-                          'Print Document',
+                          'Download PDF',
                           style: TextStyle(
                             fontSize: 13,
                             color: Colors.white,
@@ -2094,8 +2110,20 @@ class _EstimationCard extends StatelessWidget {
                       size: 16,
                       color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
                     ),
-                    tooltip: 'Print PDF',
-                    onPressed: () => PdfService.printQuotation(quotation),
+                    tooltip: 'Download PDF',
+                    onPressed: () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      final path =
+                          await PdfService.downloadQuotation(quotation);
+                      if (path != null) {
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text('Estimation saved to $path'),
+                            backgroundColor: const Color(0xFF10B981),
+                          ),
+                        );
+                      }
+                    },
                     visualDensity: VisualDensity.compact,
                   ),
                   IconButton(

@@ -163,6 +163,7 @@ class _PosterEditorScreenState extends ConsumerState<PosterEditorScreen>
   }
 
   Future<void> _savePoster() async {
+    if (ref.read(posterProvider).isSaving) return;
     final messenger = ScaffoldMessenger.of(context);
     final posterToSave = _controller.preparePosterForSave();
 
@@ -178,9 +179,11 @@ class _PosterEditorScreenState extends ConsumerState<PosterEditorScreen>
         ),
       );
     } else {
+      final err = ref.read(posterProvider).errorMessage ??
+          'Failed to save poster. Check connection.';
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Failed to save poster. Check connection.'),
+        SnackBar(
+          content: Text(err),
           backgroundColor: AppColors.danger,
         ),
       );
@@ -516,6 +519,7 @@ class _PosterEditorScreenState extends ConsumerState<PosterEditorScreen>
   // TAB 1: Layout & Templates
   // -------------------------------------------------------------
   Widget _buildTemplatesTab() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final filteredTemplates = _selectedTemplateCategory == 'All'
         ? PosterDefinitions.templates
         : PosterDefinitions.templates
@@ -526,29 +530,72 @@ class _PosterEditorScreenState extends ConsumerState<PosterEditorScreen>
       children: [
         // Category Pills
         SizedBox(
-          height: 42,
-          child: ListView.builder(
+          height: 44,
+          child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            itemCount: PosterDefinitions.categories.length,
-            itemBuilder: (context, i) {
-              final cat = PosterDefinitions.categories[i];
-              final isSel = _selectedTemplateCategory == cat;
-              return Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(
-                  label: Text(cat, style: const TextStyle(fontSize: 11)),
-                  selected: isSel,
-                  selectedColor: AppColors.primary.withValues(alpha: 0.15),
-                  labelStyle: TextStyle(
-                    color: isSel ? AppColors.primary : AppColors.textPrimary,
-                    fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: Row(
+              children: PosterDefinitions.categories.map((cat) {
+                final isSel = _selectedTemplateCategory == cat;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: InkWell(
+                    key: Key('poster_cat_chip_$cat'),
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () =>
+                        setState(() => _selectedTemplateCategory = cat),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isSel
+                            ? AppColors.primary.withValues(alpha: 0.15)
+                            : (isDark ? AppColors.darkCard : Colors.white),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: isSel
+                              ? AppColors.primary
+                              : (isDark
+                                  ? AppColors.darkInputBorder
+                                  : Colors.grey.shade300),
+                          width: isSel ? 1.5 : 1,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (isSel) ...[
+                            const Icon(
+                              Icons.check,
+                              size: 14,
+                              color: AppColors.primary,
+                            ),
+                            const SizedBox(width: 4),
+                          ],
+                          Text(
+                            cat,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight:
+                                  isSel ? FontWeight.bold : FontWeight.w500,
+                              color: isSel
+                                  ? AppColors.primary
+                                  : (isDark
+                                      ? AppColors.darkTextPrimary
+                                      : AppColors.textPrimary),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  onSelected: (_) =>
-                      setState(() => _selectedTemplateCategory = cat),
-                ),
-              );
-            },
+                );
+              }).toList(),
+            ),
           ),
         ),
         // Templates Horizontal Carousel

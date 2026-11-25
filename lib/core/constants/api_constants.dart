@@ -22,6 +22,10 @@ class ApiConstants {
   static String get otpSend => '${EnvConfig.authBaseUrl}/otp/send';
   static String get otpVerify => '${EnvConfig.authBaseUrl}/otp/verify';
 
+  // Google OAuth User Verification & Creation Endpoint (Always hits production HTTPS)
+  static String get createUserOAuth =>
+      '${EnvConfig.prodDataBaseUrl}/api/users/create-user';
+
   // Backend Data API Endpoints (Backend on Port 6003)
   static String get marketplaceFeed =>
       '${EnvConfig.dataBaseUrl}/api/marketplace/feed';

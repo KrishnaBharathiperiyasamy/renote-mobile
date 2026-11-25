@@ -316,32 +316,38 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        const BrandFlameLogo(size: 28),
-                        const SizedBox(width: 12),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Tax Invoice #${invoice.invoiceId}',
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          const BrandFlameLogo(size: 28),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Tax Invoice #${invoice.invoiceId}',
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text(
+                                  invoice.vendorCompanyName ??
+                                      'KrishTech Computers',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.darkTextSecondary,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
                             ),
-                            Text(
-                              invoice.vendorCompanyName ??
-                                  'KrishTech Computers',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.darkTextSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
                     IconButton(
                       icon: const Icon(
@@ -793,9 +799,19 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () {
+                        onPressed: () async {
+                          final messenger = ScaffoldMessenger.of(context);
                           Navigator.pop(context);
-                          PdfService.printInvoice(invoice);
+                          final path =
+                              await PdfService.downloadInvoice(invoice);
+                          if (path != null) {
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text('Invoice saved to $path'),
+                                backgroundColor: const Color(0xFF10B981),
+                              ),
+                            );
+                          }
                         },
                         icon: const Icon(
                           LucideIcons.printer,
@@ -803,7 +819,7 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
                           color: AppColors.primary,
                         ),
                         label: const Text(
-                          'Print Document',
+                          'Download PDF',
                           style: TextStyle(
                             fontSize: 13,
                             color: Colors.white,
@@ -2770,8 +2786,20 @@ class _InvoiceCard extends StatelessWidget {
                       size: 16,
                       color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
                     ),
-                    tooltip: 'Print PDF',
-                    onPressed: () => PdfService.printInvoice(invoice),
+                    tooltip: 'Download PDF',
+                    onPressed: () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      final path =
+                          await PdfService.downloadInvoice(invoice);
+                      if (path != null) {
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text('Invoice saved to $path'),
+                            backgroundColor: const Color(0xFF10B981),
+                          ),
+                        );
+                      }
+                    },
                     visualDensity: VisualDensity.compact,
                   ),
                   IconButton(

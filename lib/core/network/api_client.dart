@@ -6,7 +6,7 @@ import '../../services/auth_service.dart';
 import '../config/env_config.dart';
 import '../routing/app_router.dart';
 
-DateTime? getJwtExpiration(String? token) {
+Map<String, dynamic>? getJwtPayload(String? token) {
   if (token == null || token.isEmpty) return null;
   try {
     final parts = token.split('.');
@@ -14,11 +14,26 @@ DateTime? getJwtExpiration(String? token) {
     final normalized = base64Url.normalize(parts[1]);
     final payloadString = utf8.decode(base64Url.decode(normalized));
     final map = jsonDecode(payloadString);
-    if (map is Map && map['exp'] != null) {
-      final expSeconds = map['exp'] as int;
-      return DateTime.fromMillisecondsSinceEpoch(expSeconds * 1000);
+    if (map is Map<String, dynamic>) {
+      return map;
+    } else if (map is Map) {
+      return Map<String, dynamic>.from(map);
     }
   } catch (_) {}
+  return null;
+}
+
+DateTime? getJwtExpiration(String? token) {
+  final payload = getJwtPayload(token);
+  if (payload != null && payload['exp'] != null) {
+    try {
+      final expVal = payload['exp'];
+      final expSeconds = (expVal is num) ? expVal.toInt() : int.tryParse(expVal.toString());
+      if (expSeconds != null) {
+        return DateTime.fromMillisecondsSinceEpoch(expSeconds * 1000);
+      }
+    } catch (_) {}
+  }
   return null;
 }
 

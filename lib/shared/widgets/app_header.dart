@@ -201,195 +201,199 @@ class _AppHeaderState extends ConsumerState<AppHeader> {
                 ),
               ),
             )
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Module Switcher Dropdown
-                PopupMenuButton<String>(
-                  onSelected: _handleModuleChange,
-                  color: isDark ? AppColors.darkCard : Colors.white,
-                  elevation: 6,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  itemBuilder: (ctx) => [
-                    const PopupMenuItem(
-                      value: '/dashboard',
-                      child: Row(
-                        children: [
-                          Icon(
-                            LucideIcons.layoutDashboard,
-                            size: 16,
-                            color: AppColors.primary,
-                          ),
-                          SizedBox(width: 10),
-                          Text(
-                            'Dashboard',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
+          : FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Module Switcher Dropdown
+                  PopupMenuButton<String>(
+                    onSelected: _handleModuleChange,
+                    color: isDark ? AppColors.darkCard : Colors.white,
+                    elevation: 6,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    const PopupMenuItem(
-                      value: '/marketplace',
-                      child: Row(
-                        children: [
-                          Icon(
-                            LucideIcons.store,
-                            size: 16,
-                            color: AppColors.primary,
-                          ),
-                          SizedBox(width: 10),
-                          Text(
-                            'Marketplace',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: '/quotations',
-                      child: Row(
-                        children: [
-                          Icon(
-                            LucideIcons.fileSpreadsheet,
-                            size: 16,
-                            color: AppColors.primary,
-                          ),
-                          SizedBox(width: 10),
-                          Text(
-                            'Estimations',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: '/posters',
-                      child: Row(
-                        children: [
-                          Icon(
-                            LucideIcons.palette,
-                            size: 16,
-                            color: AppColors.primary,
-                          ),
-                          SizedBox(width: 10),
-                          Text(
-                            'Posters',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: '/invoices',
-                      child: Row(
-                        children: [
-                          Icon(
-                            LucideIcons.receipt,
-                            size: 16,
-                            color: AppColors.primary,
-                          ),
-                          SizedBox(width: 10),
-                          Text(
-                            'Invoice',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: '/products',
-                      child: Row(
-                        children: [
-                          Icon(
-                            LucideIcons.package,
-                            size: 16,
-                            color: AppColors.primary,
-                          ),
-                          SizedBox(width: 10),
-                          Text(
-                            'Product Warehouse',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          currentModule,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(width: 2),
-                        Icon(
-                          LucideIcons.chevronDown,
-                          size: 14,
-                          color: isDark ? AppColors.darkTextSecondary : const Color(0xFF64748B),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 4),
-
-                // Greeting text: "Hi, [First Name] 👋"
-                if (authState.isLoggedIn)
-                  Flexible(
-                    child: RichText(
-                      overflow: TextOverflow.ellipsis,
-                      text: TextSpan(
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textPrimary,
-                        ),
-                        children: [
-                          const TextSpan(text: 'Hi, '),
-                          TextSpan(
-                            text: firstName,
-                            style: const TextStyle(
+                    itemBuilder: (ctx) => [
+                      const PopupMenuItem(
+                        value: '/dashboard',
+                        child: Row(
+                          children: [
+                            Icon(
+                              LucideIcons.layoutDashboard,
+                              size: 16,
                               color: AppColors.primary,
+                            ),
+                            SizedBox(width: 10),
+                            Text(
+                              'Dashboard',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: '/marketplace',
+                        child: Row(
+                          children: [
+                            Icon(
+                              LucideIcons.store,
+                              size: 16,
+                              color: AppColors.primary,
+                            ),
+                            SizedBox(width: 10),
+                            Text(
+                              'Marketplace',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: '/quotations',
+                        child: Row(
+                          children: [
+                            Icon(
+                              LucideIcons.fileSpreadsheet,
+                              size: 16,
+                              color: AppColors.primary,
+                            ),
+                            SizedBox(width: 10),
+                            Text(
+                              'Estimations',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: '/posters',
+                        child: Row(
+                          children: [
+                            Icon(
+                              LucideIcons.palette,
+                              size: 16,
+                              color: AppColors.primary,
+                            ),
+                            SizedBox(width: 10),
+                            Text(
+                              'Posters',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: '/invoices',
+                        child: Row(
+                          children: [
+                            Icon(
+                              LucideIcons.receipt,
+                              size: 16,
+                              color: AppColors.primary,
+                            ),
+                            SizedBox(width: 10),
+                            Text(
+                              'Invoice',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: '/products',
+                        child: Row(
+                          children: [
+                            Icon(
+                              LucideIcons.package,
+                              size: 16,
+                              color: AppColors.primary,
+                            ),
+                            SizedBox(width: 10),
+                            Text(
+                              'Product Warehouse',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            currentModule,
+                            style: TextStyle(
+                              fontSize: 14,
                               fontWeight: FontWeight.bold,
+                              color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
                             ),
                           ),
-                          const TextSpan(text: ' 👋'),
+                          const SizedBox(width: 2),
+                          Icon(
+                            LucideIcons.chevronDown,
+                            size: 14,
+                            color: isDark ? AppColors.darkTextSecondary : const Color(0xFF64748B),
+                          ),
                         ],
                       ),
                     ),
                   ),
-              ],
+                  const SizedBox(width: 4),
+
+                  // Greeting text: "Hi, [First Name] 👋"
+                  if (authState.isLoggedIn)
+                    Flexible(
+                      child: RichText(
+                        overflow: TextOverflow.ellipsis,
+                        text: TextSpan(
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textPrimary,
+                          ),
+                          children: [
+                            const TextSpan(text: 'Hi, '),
+                            TextSpan(
+                              text: firstName,
+                              style: const TextStyle(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const TextSpan(text: ' 👋'),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
       actions:
           widget.actions ??
@@ -473,7 +477,7 @@ class _AppHeaderState extends ConsumerState<AppHeader> {
                 ),
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 4),
 
             // ── Notification Bell (Yellow circle with red unread badge) ──
             GestureDetector(
@@ -516,11 +520,11 @@ class _AppHeaderState extends ConsumerState<AppHeader> {
                 ),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 5),
 
             // ── User Profile Avatar (Border-2 orange) ──
             Padding(
-              padding: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.only(right: 8),
               child: GestureDetector(
                 onTap: () => context.go('/settings'),
                 child: Container(

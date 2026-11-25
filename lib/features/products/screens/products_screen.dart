@@ -327,42 +327,12 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                       ],
                     ),
 
-                    // Company filter chips
-                    if (companyState.companies.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            _CompanyChip(
-                              label: 'All Companies',
-                              isSelected:
-                                  state.selectedCompanyId == null ||
-                                  state.selectedCompanyId == 'All',
-                              onTap: () => ref
-                                  .read(productProvider.notifier)
-                                  .setCompanyFilter(null),
-                            ),
-                            ...companyState.companies.map((c) {
-                              return _CompanyChip(
-                                label: c.name,
-                                isSelected: state.selectedCompanyId == c.id,
-                                onTap: () => ref
-                                    .read(productProvider.notifier)
-                                    .setCompanyFilter(c.id),
-                              );
-                            }),
-                          ],
-                        ),
-                      ),
-                    ],
-
                     const SizedBox(height: 10),
 
-                    // Action Toolbar: Select mode / Add Product
-                    Row(
-                      children: [
-                        if (_selectionMode) ...[
+                    // ── Company Filter Chips & Select Action Toolbar (Single Horizontal Line) ──
+                    if (_selectionMode)
+                      Row(
+                        children: [
                           TextButton(
                             onPressed: () {
                               setState(() {
@@ -430,34 +400,68 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                               ],
                             ),
                           ),
-                        ] else ...[
-                          Text(
-                            '${products.length} Products found',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: isDark ? AppColors.darkTextSecondary : const Color(0xFF6B7280),
+                        ],
+                      )
+                    else
+                      Row(
+                        children: [
+                          // 1. All Companies & Company Chips (Horizontally Scrollable / Responsive)
+                          Expanded(
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              physics: const BouncingScrollPhysics(),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _CompanyChip(
+                                    label: 'All Companies',
+                                    isSelected:
+                                        state.selectedCompanyId == null ||
+                                        state.selectedCompanyId == 'All',
+                                    onTap: () => ref
+                                        .read(productProvider.notifier)
+                                        .setCompanyFilter(null),
+                                  ),
+                                  ...companyState.companies.map((c) {
+                                    return _CompanyChip(
+                                      label: c.name,
+                                      isSelected: state.selectedCompanyId == c.id,
+                                      onTap: () => ref
+                                          .read(productProvider.notifier)
+                                          .setCompanyFilter(c.id),
+                                    );
+                                  }),
+                                ],
+                              ),
                             ),
                           ),
-                          const Spacer(),
+                          const SizedBox(width: 8),
+
+                          // 2. Select Button (Top Add Product button removed)
                           OutlinedButton.icon(
                             onPressed: () =>
                                 setState(() => _selectionMode = true),
                             icon: Icon(
                               LucideIcons.checkSquare,
                               size: 14,
-                              color: isDark ? AppColors.darkTextSecondary : const Color(0xFF4B5563),
+                              color: isDark
+                                  ? AppColors.darkTextSecondary
+                                  : const Color(0xFF4B5563),
                             ),
                             label: Text(
                               'Select',
                               style: TextStyle(
-                                color: isDark ? AppColors.darkTextSecondary : const Color(0xFF4B5563),
+                                color: isDark
+                                    ? AppColors.darkTextSecondary
+                                    : const Color(0xFF4B5563),
                                 fontSize: 12,
                               ),
                             ),
                             style: OutlinedButton.styleFrom(
                               side: BorderSide(
-                                color: isDark ? AppColors.darkCardBorder : const Color(0xFFD1D5DB),
+                                color: isDark
+                                    ? AppColors.darkCardBorder
+                                    : const Color(0xFFD1D5DB),
                               ),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
@@ -468,36 +472,25 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          ElevatedButton.icon(
-                            onPressed: () => _openProductForm(),
-                            icon: const Icon(
-                              LucideIcons.plus,
-                              size: 14,
-                              color: Colors.white,
-                            ),
-                            label: const Text(
-                              'Add Product',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFFF5722),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                            ),
-                          ),
                         ],
-                      ],
-                    ),
+                      ),
+
+                    if (!_selectionMode && products.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '${products.length} Products found',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? AppColors.darkTextSecondary
+                                : const Color(0xFF6B7280),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -731,6 +724,8 @@ class _CompanyChip extends StatelessWidget {
           ),
           child: Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 11.5,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,

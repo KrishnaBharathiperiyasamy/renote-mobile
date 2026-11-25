@@ -537,8 +537,9 @@ class ApiService {
         if (retryItems.isNotEmpty) return retryItems;
       } catch (retryErr) {
         debugPrint('fetchMarketplaceFeed retry failed: $retryErr');
+        rethrow;
       }
-      return [];
+      rethrow;
     }
   }
 

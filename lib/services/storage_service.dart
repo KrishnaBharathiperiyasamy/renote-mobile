@@ -9,6 +9,8 @@ class StorageService {
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
   SharedPreferences? _prefs;
 
+  static const String _keyBackendHost = 'backend_host_ip';
+
   String? _inMemoryAccessToken;
   String? _inMemoryRefreshToken;
   String? _inMemoryUserId;
@@ -20,6 +22,7 @@ class StorageService {
   String? _inMemoryProfileImageUrl;
   String? _inMemoryRole;
   String? _inMemoryThemeMode;
+  String? _inMemoryBackendHost;
 
   Future<SharedPreferences?> _getSafePrefs() async {
     if (_prefs != null) return _prefs;
@@ -43,6 +46,7 @@ class StorageService {
       _inMemoryProfileImageUrl ??= prefs.getString('profileImageUrl');
       _inMemoryRole ??= prefs.getString('role');
       _inMemoryThemeMode ??= prefs.getString('app_theme_mode');
+      _inMemoryBackendHost ??= prefs.getString(_keyBackendHost);
     }
   }
 
@@ -175,7 +179,24 @@ class StorageService {
   String getThemeMode() =>
       _inMemoryThemeMode ?? _prefs?.getString('app_theme_mode') ?? 'light';
 
-  // Clear all session data on logout
+  // Backend Host IP Persistence
+  Future<void> saveBackendHost(String host) async {
+    final cleanHost = host.trim();
+    _inMemoryBackendHost = cleanHost;
+    final prefs = await _getSafePrefs();
+    await prefs?.setString(_keyBackendHost, cleanHost);
+  }
+
+  String? getBackendHost() =>
+      _inMemoryBackendHost ?? _prefs?.getString(_keyBackendHost);
+
+  Future<void> clearBackendHost() async {
+    _inMemoryBackendHost = null;
+    final prefs = await _getSafePrefs();
+    await prefs?.remove(_keyBackendHost);
+  }
+
+  // Clear all session data on logout (preserves device settings like backendHost and themeMode)
   Future<void> clearAll() async {
     _inMemoryAccessToken = null;
     _inMemoryRefreshToken = null;
@@ -191,7 +212,15 @@ class StorageService {
       await _secureStorage.deleteAll();
     } catch (_) {}
     try {
+      final savedHost = getBackendHost();
+      final savedTheme = getThemeMode();
       await _prefs?.clear();
+      if (savedHost != null && savedHost.isNotEmpty) {
+        await _prefs?.setString(_keyBackendHost, savedHost);
+        _inMemoryBackendHost = savedHost;
+      }
+      await _prefs?.setString('app_theme_mode', savedTheme);
+      _inMemoryThemeMode = savedTheme;
     } catch (_) {}
   }
 }

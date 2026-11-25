@@ -125,12 +125,16 @@ class MarketplaceItemModel {
     }
 
     // Contact info
-    final phone =
-        json['phone']?.toString() ?? json['contactPhone']?.toString() ?? cPhone;
-    final whatsapp =
-        json['whatsapp']?.toString() ??
-        json['whatsappNumber']?.toString() ??
-        phone;
+    final rawPhone =
+        json['phone']?.toString() ?? json['contactPhone']?.toString();
+    final phone = (rawPhone != null && rawPhone.trim().isNotEmpty)
+        ? rawPhone.trim()
+        : cPhone;
+    final rawWa =
+        json['whatsapp']?.toString() ?? json['whatsappNumber']?.toString();
+    final whatsapp = (rawWa != null && rawWa.trim().isNotEmpty)
+        ? rawWa.trim()
+        : phone;
 
     // Resolve Location
     final location =

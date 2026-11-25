@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/network/api_error_handler.dart';
 import '../models/invoice_model.dart';
 import '../services/api_service.dart';
 import '../services/storage_service.dart';
@@ -15,6 +16,7 @@ class InvoiceState {
   final DateTime? startDate;
   final DateTime? endDate;
   final bool favoritesOnly;
+  final String? errorMessage;
 
   InvoiceState({
     this.isLoading = false,
@@ -27,6 +29,7 @@ class InvoiceState {
     this.startDate,
     this.endDate,
     this.favoritesOnly = false,
+    this.errorMessage,
   });
 
   List<InvoiceModel> get filteredInvoices {
@@ -111,10 +114,12 @@ class InvoiceState {
     DateTime? startDate,
     DateTime? endDate,
     bool? favoritesOnly,
+    String? errorMessage,
     bool clearMinPrice = false,
     bool clearMaxPrice = false,
     bool clearStartDate = false,
     bool clearEndDate = false,
+    bool clearErrorMessage = false,
   }) {
     return InvoiceState(
       isLoading: isLoading ?? this.isLoading,
@@ -127,6 +132,7 @@ class InvoiceState {
       startDate: clearStartDate ? null : (startDate ?? this.startDate),
       endDate: clearEndDate ? null : (endDate ?? this.endDate),
       favoritesOnly: favoritesOnly ?? this.favoritesOnly,
+      errorMessage: clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
     );
   }
 }
@@ -202,28 +208,40 @@ class InvoiceNotifier extends Notifier<InvoiceState> {
 
   Future<bool> createInvoice(InvoiceModel invoice) async {
     final userId = StorageService().getUserId();
-    if (userId == null) return false;
+    if (userId == null) {
+      state = state.copyWith(errorMessage: 'Please log in to save invoice');
+      return false;
+    }
 
     try {
+      state = state.copyWith(clearErrorMessage: true);
       final created = await _apiService.createInvoice(userId, invoice);
-      state = state.copyWith(invoices: [created, ...state.invoices]);
+      state = state.copyWith(
+        invoices: [created, ...state.invoices],
+        clearErrorMessage: true,
+      );
       return true;
-    } catch (_) {
+    } catch (e) {
+      final msg = extractApiErrorMessage(e, fallback: 'Failed to save invoice');
+      state = state.copyWith(errorMessage: msg);
       return false;
     }
   }
 
   Future<bool> updateInvoice(InvoiceModel invoice) async {
     try {
+      state = state.copyWith(clearErrorMessage: true);
       final updated = await _apiService.updateInvoice(invoice.id, invoice);
       final idx = state.invoices.indexWhere((i) => i.id == invoice.id);
       if (idx != -1) {
         final list = List<InvoiceModel>.from(state.invoices);
         list[idx] = updated;
-        state = state.copyWith(invoices: list);
+        state = state.copyWith(invoices: list, clearErrorMessage: true);
       }
       return true;
-    } catch (_) {
+    } catch (e) {
+      final msg = extractApiErrorMessage(e, fallback: 'Failed to update invoice');
+      state = state.copyWith(errorMessage: msg);
       return false;
     }
   }

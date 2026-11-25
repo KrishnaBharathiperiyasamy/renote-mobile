@@ -19,7 +19,13 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  final _hostController = TextEditingController(text: EnvConfig.defaultHost);
+  late final TextEditingController _hostController;
+
+  @override
+  void initState() {
+    super.initState();
+    _hostController = TextEditingController(text: EnvConfig.currentHost);
+  }
 
   @override
   void dispose() {
@@ -290,20 +296,48 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                       const SizedBox(width: 10),
                       ElevatedButton(
-                        onPressed: () {
+                        onPressed: () async {
                           final host = _hostController.text.trim();
                           if (host.isNotEmpty) {
-                            EnvConfig.updateHost(host);
-                            setState(() {});
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            final messenger = ScaffoldMessenger.of(context);
+                            await EnvConfig.updateHost(host);
+                            if (mounted) {
+                              setState(() {
+                                _hostController.text = EnvConfig.currentHost;
+                              });
+                              messenger.showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Backend host saved & active: ${EnvConfig.currentHost}',
+                                  ),
+                                  backgroundColor: AppColors.success,
+                                ),
+                              );
+                            }
+                          }
+                        },
+                        child: const Text('Save'),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          await EnvConfig.resetToDefault();
+                          if (mounted) {
+                            setState(() {
+                              _hostController.text = EnvConfig.currentHost;
+                            });
+                            messenger.showSnackBar(
                               SnackBar(
-                                content: Text('Backend host updated to: $host'),
-                                backgroundColor: AppColors.success,
+                                content: Text(
+                                  'Backend host reset to default: ${EnvConfig.currentHost}',
+                                ),
+                                backgroundColor: AppColors.info,
                               ),
                             );
                           }
                         },
-                        child: const Text('Save'),
+                        child: const Text('Reset'),
                       ),
                     ],
                   ),

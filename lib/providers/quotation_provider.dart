@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/network/api_error_handler.dart';
 import '../models/quotation_model.dart';
 import '../services/api_service.dart';
 import '../services/storage_service.dart';
@@ -14,6 +15,7 @@ class QuotationState {
   final DateTime? startDate;
   final DateTime? endDate;
   final bool favoritesOnly;
+  final String? errorMessage;
 
   QuotationState({
     this.isLoading = false,
@@ -25,6 +27,7 @@ class QuotationState {
     this.startDate,
     this.endDate,
     this.favoritesOnly = false,
+    this.errorMessage,
   });
 
   List<QuotationModel> get filteredQuotations {
@@ -97,10 +100,12 @@ class QuotationState {
     DateTime? startDate,
     DateTime? endDate,
     bool? favoritesOnly,
+    String? errorMessage,
     bool clearMinPrice = false,
     bool clearMaxPrice = false,
     bool clearStartDate = false,
     bool clearEndDate = false,
+    bool clearErrorMessage = false,
   }) {
     return QuotationState(
       isLoading: isLoading ?? this.isLoading,
@@ -112,6 +117,7 @@ class QuotationState {
       startDate: clearStartDate ? null : (startDate ?? this.startDate),
       endDate: clearEndDate ? null : (endDate ?? this.endDate),
       favoritesOnly: favoritesOnly ?? this.favoritesOnly,
+      errorMessage: clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
     );
   }
 }
@@ -178,19 +184,26 @@ class QuotationNotifier extends Notifier<QuotationState> {
 
   Future<bool> createQuotation(QuotationModel quotation) async {
     final userId = StorageService().getUserId();
-    if (userId == null) return false;
+    if (userId == null) {
+      state = state.copyWith(errorMessage: 'User not authenticated.');
+      return false;
+    }
 
     try {
+      state = state.copyWith(clearErrorMessage: true);
       final created = await _apiService.createQuotation(userId, quotation);
       state = state.copyWith(quotations: [created, ...state.quotations]);
       return true;
-    } catch (_) {
+    } catch (e) {
+      final msg = extractApiErrorMessage(e, fallback: 'Failed to save quotation.');
+      state = state.copyWith(errorMessage: msg);
       return false;
     }
   }
 
   Future<bool> updateQuotation(QuotationModel quotation) async {
     try {
+      state = state.copyWith(clearErrorMessage: true);
       final updated = await _apiService.updateQuotation(
         quotation.id,
         quotation,
@@ -202,7 +215,9 @@ class QuotationNotifier extends Notifier<QuotationState> {
         state = state.copyWith(quotations: list);
       }
       return true;
-    } catch (_) {
+    } catch (e) {
+      final msg = extractApiErrorMessage(e, fallback: 'Failed to update quotation.');
+      state = state.copyWith(errorMessage: msg);
       return false;
     }
   }

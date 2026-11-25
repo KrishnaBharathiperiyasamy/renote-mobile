@@ -356,7 +356,20 @@ class InvoiceModel {
       discount: (json['discount'] is num)
           ? (json['discount'] as num).toDouble()
           : 0.0,
-      status: json['status']?.toString() ?? 'Pending',
+      status: (() {
+        final rawStatus = (json['status'] ?? json['paymentStatus'])?.toString();
+        if (rawStatus != null && rawStatus.trim().isNotEmpty) {
+          final lower = rawStatus.trim().toLowerCase();
+          if (lower == 'paid') return 'Paid';
+          if (lower == 'pending') return 'Pending';
+          if (lower == 'overdue') return 'Overdue';
+          if (lower == 'partially paid' || lower == 'partiallypaid' || lower == 'partial') {
+            return 'Partially Paid';
+          }
+          return rawStatus.trim();
+        }
+        return 'Pending';
+      })(),
       dueDate: json['dueDate']?.toString(),
       date: json['createdAt']?.toString() ?? json['date']?.toString(),
       notes: json['notes']?.toString(),
@@ -383,7 +396,9 @@ class InvoiceModel {
       ],
       'products': items.map((e) => e.toJson()).toList(),
       'status': status,
+      'paymentStatus': status,
       'dueDate': dueDate,
+      'notes': notes,
     };
   }
 }

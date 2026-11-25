@@ -57,6 +57,11 @@ class CategoryDropDrawerModal extends StatelessWidget {
       icon: LucideIcons.trophy,
     ),
     CategoryItem(
+      id: 'Vehicles',
+      label: 'Vehicles',
+      icon: LucideIcons.car,
+    ),
+    CategoryItem(
       id: 'Services',
       label: 'Services',
       icon: LucideIcons.wrench,

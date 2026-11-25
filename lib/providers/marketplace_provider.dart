@@ -16,6 +16,8 @@ class MarketplaceState {
   final double? minPrice;
   final double? maxPrice;
   final Map<String, bool> favoriteMap;
+  final String? errorMessage;
+  final bool hasConnectionError;
 
   MarketplaceState({
     this.isLoading = false,
@@ -30,6 +32,8 @@ class MarketplaceState {
     this.minPrice,
     this.maxPrice,
     this.favoriteMap = const {},
+    this.errorMessage,
+    this.hasConnectionError = false,
   });
 
   bool isItemFavorite(MarketplaceItemModel item) {
@@ -184,6 +188,9 @@ class MarketplaceState {
     double? minPrice,
     double? maxPrice,
     Map<String, bool>? favoriteMap,
+    String? errorMessage,
+    bool? hasConnectionError,
+    bool clearError = false,
   }) {
     return MarketplaceState(
       isLoading: isLoading ?? this.isLoading,
@@ -198,6 +205,9 @@ class MarketplaceState {
       minPrice: minPrice ?? this.minPrice,
       maxPrice: maxPrice ?? this.maxPrice,
       favoriteMap: favoriteMap ?? this.favoriteMap,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      hasConnectionError:
+          clearError ? false : (hasConnectionError ?? this.hasConnectionError),
     );
   }
 }
@@ -213,53 +223,92 @@ class MarketplaceNotifier extends Notifier<MarketplaceState> {
 
   Future<void> loadFeed() async {
     if (state.isLoading) return;
-    state = state.copyWith(isLoading: true);
-    final list = await _apiService.fetchMarketplaceFeed(
-      category: state.selectedCategory,
-      city: state.selectedCity,
-      search: state.searchQuery,
-      sort: state.sortOption == 'Price: Low to High'
-          ? 'price_low_high'
-          : state.sortOption == 'Price: High to Low'
-          ? 'price_high_low'
-          : state.sortOption == 'Most Popular'
-          ? 'popular'
-          : 'recent',
-    );
-    // If list is empty but we previously had items and no filters active, preserve existing items
-    final effectiveItems = (list.isEmpty &&
-            state.items.isNotEmpty &&
-            state.searchQuery.isEmpty &&
-            state.selectedCategory == 'All' &&
-            state.selectedCity == 'All')
-        ? state.items
-        : list;
-    state = state.copyWith(isLoading: false, items: effectiveItems);
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final list = await _apiService.fetchMarketplaceFeed(
+        category: state.selectedCategory,
+        city: state.selectedCity,
+        search: state.searchQuery,
+        sort: state.sortOption == 'Price: Low to High'
+            ? 'price_low_high'
+            : state.sortOption == 'Price: High to Low'
+            ? 'price_high_low'
+            : state.sortOption == 'Most Popular'
+            ? 'popular'
+            : 'recent',
+      );
+      // If list is empty but we previously had items and no filters active, preserve existing items
+      final effectiveItems = (list.isEmpty &&
+              state.items.isNotEmpty &&
+              state.searchQuery.isEmpty &&
+              state.selectedCategory == 'All' &&
+              state.selectedCity == 'All')
+          ? state.items
+          : list;
+      state = state.copyWith(
+        isLoading: false,
+        items: effectiveItems,
+        clearError: true,
+      );
+    } catch (e) {
+      final isConnection = e.toString().toLowerCase().contains('connection') ||
+          e.toString().toLowerCase().contains('socket') ||
+          e.toString().toLowerCase().contains('xmlhttprequest') ||
+          e.toString().toLowerCase().contains('network') ||
+          e.toString().toLowerCase().contains('dioexception');
+      final msg = isConnection
+          ? 'Unable to connect to Marketplace service. Please verify server is running on port 6003.'
+          : 'Failed to load products: $e';
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: msg,
+        hasConnectionError: isConnection,
+      );
+    }
   }
 
   Future<void> refresh() async {
     if (state.isRefreshing) return;
-    state = state.copyWith(isRefreshing: true);
-    final list = await _apiService.fetchMarketplaceFeed(
-      category: state.selectedCategory,
-      city: state.selectedCity,
-      search: state.searchQuery,
-      sort: state.sortOption == 'Price: Low to High'
-          ? 'price_low_high'
-          : state.sortOption == 'Price: High to Low'
-          ? 'price_high_low'
-          : state.sortOption == 'Most Popular'
-          ? 'popular'
-          : 'recent',
-    );
-    final effectiveItems = (list.isEmpty &&
-            state.items.isNotEmpty &&
-            state.searchQuery.isEmpty &&
-            state.selectedCategory == 'All' &&
-            state.selectedCity == 'All')
-        ? state.items
-        : list;
-    state = state.copyWith(isRefreshing: false, items: effectiveItems);
+    state = state.copyWith(isRefreshing: true, clearError: true);
+    try {
+      final list = await _apiService.fetchMarketplaceFeed(
+        category: state.selectedCategory,
+        city: state.selectedCity,
+        search: state.searchQuery,
+        sort: state.sortOption == 'Price: Low to High'
+            ? 'price_low_high'
+            : state.sortOption == 'Price: High to Low'
+            ? 'price_high_low'
+            : state.sortOption == 'Most Popular'
+            ? 'popular'
+            : 'recent',
+      );
+      final effectiveItems = (list.isEmpty &&
+              state.items.isNotEmpty &&
+              state.searchQuery.isEmpty &&
+              state.selectedCategory == 'All' &&
+              state.selectedCity == 'All')
+          ? state.items
+          : list;
+      state = state.copyWith(
+        isRefreshing: false,
+        items: effectiveItems,
+        clearError: true,
+      );
+    } catch (e) {
+      final isConnection = e.toString().toLowerCase().contains('connection') ||
+          e.toString().toLowerCase().contains('socket') ||
+          e.toString().toLowerCase().contains('xmlhttprequest') ||
+          e.toString().toLowerCase().contains('network') ||
+          e.toString().toLowerCase().contains('dioexception');
+      state = state.copyWith(
+        isRefreshing: false,
+        errorMessage: isConnection
+            ? 'Unable to connect to Marketplace service.'
+            : 'Refresh failed: $e',
+        hasConnectionError: isConnection,
+      );
+    }
   }
 
   void setCategory(String category) {

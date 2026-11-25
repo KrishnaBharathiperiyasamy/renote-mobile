@@ -71,6 +71,18 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
     decimalDigits: 2,
   );
 
+  static String _normalizeStatus(String? status) {
+    if (status == null || status.trim().isEmpty) return 'Pending';
+    final lower = status.trim().toLowerCase();
+    if (lower == 'paid') return 'Paid';
+    if (lower == 'pending') return 'Pending';
+    if (lower == 'overdue') return 'Overdue';
+    if (lower == 'partially paid' || lower == 'partiallypaid' || lower == 'partial') {
+      return 'Partially Paid';
+    }
+    return status.trim();
+  }
+
   bool get _isEditMode => widget.initialInvoice != null;
 
   @override
@@ -87,7 +99,7 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
       _invoiceId = inv.invoiceId;
       _isLoadingId = false;
       _selectedCompanyId = inv.vendorCompanyId;
-      _selectedStatus = inv.status;
+      _selectedStatus = _normalizeStatus(inv.status);
       if (inv.dueDate != null) {
         _dueDate = DateTime.tryParse(inv.dueDate!);
       }
@@ -413,6 +425,7 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
   }
 
   Future<void> _saveInvoice() async {
+    if (_isSaving) return;
     if (!_formKey.currentState!.validate()) return;
 
     if (_customerNameController.text.trim().isEmpty) {
@@ -468,11 +481,11 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
         );
         context.pop();
       } else {
+        final err = ref.read(invoiceProvider).errorMessage ??
+            'Failed to save invoice. Please verify your connection or login status.';
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Failed to save invoice. Please verify your connection or login status.',
-            ),
+          SnackBar(
+            content: Text(err),
             backgroundColor: AppColors.error,
           ),
         );
@@ -564,42 +577,48 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          const BrandFlameLogo(size: 24),
-                          const SizedBox(width: 8),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Invoice Number',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: textMuted,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              _isLoadingId
-                                  ? const SizedBox(
-                                      width: 80,
-                                      height: 14,
-                                      child: LinearProgressIndicator(
-                                        color: AppColors.primary,
-                                      ),
-                                    )
-                                  : Text(
-                                      _invoiceId,
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.primary,
-                                      ),
+                      Expanded(
+                        child: Row(
+                          children: [
+                            const BrandFlameLogo(size: 24),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Invoice Number',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: textMuted,
+                                      fontWeight: FontWeight.bold,
                                     ),
-                            ],
-                          ),
-                        ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  _isLoadingId
+                                      ? const SizedBox(
+                                          width: 80,
+                                          height: 14,
+                                          child: LinearProgressIndicator(
+                                            color: AppColors.primary,
+                                          ),
+                                        )
+                                      : Text(
+                                          _invoiceId,
+                                          style: const TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.primary,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
@@ -730,31 +749,47 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
                               child: DropdownButtonHideUnderline(
                                 child: DropdownButton<String>(
                                   dropdownColor: isDark ? AppColors.darkCard : Colors.white,
-                                  value: _selectedStatus,
+                                  value: const ['Pending', 'Paid', 'Partially Paid', 'Overdue'].contains(_selectedStatus)
+                                      ? _selectedStatus
+                                      : 'Pending',
                                   isExpanded: true,
-                                  items: ['Pending', 'Paid', 'Overdue'].map((
+                                  items: const ['Pending', 'Paid', 'Partially Paid', 'Overdue'].map((
                                     s,
                                   ) {
+                                    IconData icon;
+                                    Color iconColor;
+                                    if (s == 'Paid') {
+                                      icon = LucideIcons.checkCircle;
+                                      iconColor = AppColors.success;
+                                    } else if (s == 'Overdue') {
+                                      icon = LucideIcons.alertCircle;
+                                      iconColor = AppColors.error;
+                                    } else if (s == 'Partially Paid') {
+                                      icon = LucideIcons.clock;
+                                      iconColor = AppColors.primary;
+                                    } else {
+                                      icon = LucideIcons.clock;
+                                      iconColor = AppColors.warning;
+                                    }
                                     return DropdownMenuItem(
                                       value: s,
                                       child: Row(
                                         children: [
                                           Icon(
-                                            s == 'Paid'
-                                                ? LucideIcons.checkCircle
-                                                : LucideIcons.clock,
+                                            icon,
                                             size: 13,
-                                            color: s == 'Paid'
-                                                ? AppColors.success
-                                                : AppColors.warning,
+                                            color: iconColor,
                                           ),
                                           const SizedBox(width: 6),
-                                          Text(
-                                            s,
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.bold,
-                                              color: textPrimary,
+                                          Flexible(
+                                            child: Text(
+                                              s,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.bold,
+                                                color: textPrimary,
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
                                             ),
                                           ),
                                         ],
@@ -821,18 +856,22 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      _dueDate != null
-                                          ? DateFormat('dd/MM/yyyy')
-                                                .format(_dueDate!)
-                                          : 'Select Due Date',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: _dueDate != null
-                                            ? textPrimary
-                                            : textMuted,
+                                    Expanded(
+                                      child: Text(
+                                        _dueDate != null
+                                            ? DateFormat('dd/MM/yyyy')
+                                                  .format(_dueDate!)
+                                            : 'Select Due Date',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: _dueDate != null
+                                              ? textPrimary
+                                              : textMuted,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
+                                    const SizedBox(width: 4),
                                     Icon(
                                       LucideIcons.calendar,
                                       size: 14,
@@ -1045,49 +1084,53 @@ class _CreateInvoiceScreenState extends ConsumerState<CreateInvoiceScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          Text(
-                            'INVOICE LINE ITEMS',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: textPrimary,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          // Inter-state / Intra-state badge
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _isInterState
-                                  ? (isDark ? const Color(0x303B82F6) : const Color(0xFFEFF6FF))
-                                  : (isDark ? const Color(0x3010B981) : const Color(0xFFECFDF5)),
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(
-                                color: _isInterState
-                                    ? const Color(0xFF3B82F6)
-                                    : const Color(0xFF10B981),
-                                width: 0.5,
-                              ),
-                            ),
-                            child: Text(
-                              _isInterState
-                                  ? 'INTER-STATE (IGST)'
-                                  : 'INTRA-STATE (CGST+SGST)',
+                      Expanded(
+                        child: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            Text(
+                              'INVOICE LINE ITEMS',
                               style: TextStyle(
-                                fontSize: 9,
+                                fontSize: 13,
                                 fontWeight: FontWeight.bold,
-                                color: _isInterState
-                                    ? const Color(0xFF3B82F6)
-                                    : const Color(0xFF10B981),
+                                color: textPrimary,
                               ),
                             ),
-                          ),
-                        ],
+                            // Inter-state / Intra-state badge
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _isInterState
+                                    ? (isDark ? const Color(0x303B82F6) : const Color(0xFFEFF6FF))
+                                    : (isDark ? const Color(0x3010B981) : const Color(0xFFECFDF5)),
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(
+                                  color: _isInterState
+                                      ? const Color(0xFF3B82F6)
+                                      : const Color(0xFF10B981),
+                                  width: 0.5,
+                                ),
+                              ),
+                              child: Text(
+                                _isInterState
+                                    ? 'INTER-STATE (IGST)'
+                                    : 'INTRA-STATE (CGST+SGST)',
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                  color: _isInterState
+                                      ? const Color(0xFF3B82F6)
+                                      : const Color(0xFF10B981),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                       TextButton.icon(
                         onPressed: _addItem,

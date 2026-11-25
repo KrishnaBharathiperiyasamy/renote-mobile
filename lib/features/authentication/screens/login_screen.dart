@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_assets.dart';
@@ -37,6 +38,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _termsAccepted = true;
 
   String? _localError;
+  bool _isGoogleOAuthLoading = false;
 
   @override
   void initState() {
@@ -149,6 +151,56 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
       );
       context.go('/dashboard');
+    }
+  }
+
+  Future<void> _handleGoogleOAuth() async {
+    if (_isGoogleOAuthLoading) return;
+
+    setState(() {
+      _isGoogleOAuthLoading = true;
+      _localError = null;
+    });
+
+    try {
+      final Uri oauthUri = Uri.parse(
+        'https://renote.co.in/auth/oAuth/google?appCode=RENOTE&roleCode=USER',
+      );
+
+      final launched = await launchUrl(
+        oauthUri,
+        mode: LaunchMode.externalApplication,
+      );
+
+      if (!launched && mounted) {
+        setState(() {
+          _localError = 'Could not open browser for Google authentication.';
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to open external browser for Google login.'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _localError = 'Error launching Google Sign-In: $e';
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error launching Google Sign-In: $e'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isGoogleOAuthLoading = false;
+        });
+      }
     }
   }
 
@@ -266,6 +318,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ],
                           ),
                         ),
+                      ),
+                      const SizedBox(width: 6),
+
+                      // Backend Settings Button
+                      IconButton(
+                        icon: const Icon(
+                          LucideIcons.settings,
+                          size: 18,
+                          color: Colors.white70,
+                        ),
+                        tooltip: 'Backend Settings',
+                        onPressed: () => context.push('/settings'),
                       ),
                     ],
                   ),
@@ -880,18 +944,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                                   // ── Continue with Google Button ──
                                   OutlinedButton(
-                                    onPressed: () {
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        const SnackBar(
-                                          content: Text(
-                                            'Google OAuth will open via ReNote OAuth Broker',
-                                          ),
-                                          backgroundColor: AppColors.primary,
-                                        ),
-                                      );
-                                    },
+                                    onPressed: _isGoogleOAuthLoading
+                                        ? null
+                                        : _handleGoogleOAuth,
                                     style: OutlinedButton.styleFrom(
                                       backgroundColor: const Color(0xFF16161A),
                                       side: BorderSide(
@@ -906,22 +961,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                     ),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        _buildGoogleIcon(),
-                                        const SizedBox(width: 8),
-                                        const Text(
-                                          'Continue with Google',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w600,
+                                    child: _isGoogleOAuthLoading
+                                        ? const SizedBox(
+                                            height: 18,
+                                            width: 18,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              valueColor:
+                                                  AlwaysStoppedAnimation<Color>(
+                                                AppColors.primary,
+                                              ),
+                                            ),
+                                          )
+                                        : Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              _buildGoogleIcon(),
+                                              const SizedBox(width: 8),
+                                              const Text(
+                                                'Continue with Google',
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                        ),
-                                      ],
-                                    ),
                                   ),
                                 ],
                               ),
